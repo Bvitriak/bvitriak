@@ -42,3 +42,11 @@ Verified on 27 November 2026 for `Bvitriak/bvitriak`.
 - The project has an `Issues` table and a `Kanban` board. Its built-in statuses are `Todo`, `In Progress`, and `Done`.
 - Keep issue labels, assignees, milestones, linked pull requests, and project status current.
 - Issue #1 tracks the repository setup and is in progress.
+
+## Repository layout and tracked files
+
+- Keep the profile README, project license, toolchain configuration and package manifests at the root.
+- Keep the web application and its assets under \`src/\`. Keep engineering documents under \`docs/\` and README images under \`docs/assets/\`.
+- Write repository documentation in English. The Russian site copy belongs in \`src/content/translations.ts\`.
+- Keep local assistant instructions and configuration outside the tracked tree. Next.js may regenerate a local \`AGENTS.md\`. Git ignores it.
+- The quality job checks the Git index for tracked ignored files and Cyrillic text outside the localization module.

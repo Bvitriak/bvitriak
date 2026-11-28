@@ -9,7 +9,7 @@
 
 <div align="center">
   <a href="https://github.com/Bvitriak">
-    <img src="./assets/black-hole.jpg" width="100%" alt="A monochrome black hole and its accretion disk" />
+    <img src="./docs/assets/black-hole.jpg" width="100%" alt="A monochrome black hole and its accretion disk" />
   </a>
 </div>
 

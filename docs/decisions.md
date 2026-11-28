@@ -1,37 +1,29 @@
-# Технические решения
+# Technical decisions
 
-## Статический сайт без базы данных
+## Static site and localization
 
-Портфолио состоит из фиксированных сведений о владельце и двух проектов. На сайте нет редактора, авторизации, форм или серверных операций. Поэтому интерфейс собирается Next.js в статические файлы, а переводы и проекты хранятся в отдельных TypeScript-модулях.
+Next.js builds the portfolio to static files. The site contains a fixed biography and two featured projects, so it needs no application server, database, accounts or editing interface. Revisit storage and server needs if the site gains a content editor or dynamic user data.
 
-PostgreSQL и серверный слой добавят сетевые зависимости и обслуживание, не нужные этому сценарию. Решение пересматривается, если появится редактор контента, часто обновляемый каталог или пользовательские данные.
+English uses \`/\` and Russian uses \`/ru/\`. Each document defines its language and metadata. The locale links are ordinary links. All translated copy, metadata, role labels and month names are in \`src/content/translations.ts\`. Project records store an ISO date and a role key in \`src/content/projects.ts\`.
 
-## Локализация отдельными маршрутами
+Global \`user-select\` rules and client listeners for \`copy\` and \`cut\` disable ordinary selection and copying as a design decision. The original text remains available in source and via developer tools.
 
-Английская версия находится на `/`, русская – на `/ru/`. У каждой версии собственные метаданные и атрибут `lang`. Переключение языка работает обычной ссылкой, поэтому содержимое доступно без клиентского JavaScript.
+## Type and layout
 
-Все переводы интерфейса, метаданных, ролей проектов и сокращений месяцев хранятся в `src/content/translations.ts`; английские сокращения месяцев начинаются с заглавной буквы. `src/content/projects.ts` хранит ключ роли, дату в ISO и остальную структуру проектов. В исходниках вне i18n используются английские текстовые значения и комментарии.
+Jura Light sets the owner name and project titles, with a shared responsive size. Jura supplies the main text. JetBrains Mono supplies project dates and small labels. Advent Pro is used on the intro. Both Latin and Cyrillic WOFF2 subsets are included through \`next/font/local\` and served from the site's own origin.
 
-Стандартное выделение и копирование текста отключены стилями `user-select` и обработчиками событий `copy` и `cut` в клиентском портфолио. Это не защищает текст от чтения через исходный код, инструменты разработчика или снимки экрана.
+The frame uses one responsive inset on all four sides. The author credit sits below the frame. The Home copy aligns to the right with matching right and bottom insets. The name and role share a visible left edge. The navigation remains vertical and replaces the current label with a dot. The two control groups sit outside the left edge. Narrow screens keep both columns and reduce typography and spacing.
 
-## Локальные шрифты и размеры экрана
+Only one of Home, Projects and Contact is visible in the right panel. Home shows the biography, Projects lists names and date/role metadata, and Contact centers the profile links vertically. The canvas fills the frame. The dark theme uses a black background and a contrasting frame.
 
-Jura используется в начертании Light для имени и названий проектов; обе группы имеют общий размер, заданный отзывчивым токеном. Основной текст набран Jura, JetBrains Mono – даты и служебные подписи. WOFF2-файлы с латиницей и кириллицей лежат в `src/assets/fonts`; `next/font/local` включает их в локальные статические ассеты сборки без сетевого запроса к провайдеру шрифтов.
+## Ambient background and intro
 
-Рамка располагается с одним адаптивным отступом от всех четырёх краёв окна. Нижняя строка авторства находится снаружи рамки в нижнем поле. Home-текст выровнен вправо, его видимый нижний край и правый край имеют одинаковые отступы. Переключатели языка и темы собраны в левую вертикальную группу снаружи рамки, язык расположен выше темы. Активный раздел не прокручивается; навигация остаётся вертикальной на всех размерах экрана, точка занимает начало строки пункта, а подпись роли визуально выровнена по имени. На телефоне сохраняется двухколоночная композиция: навигация слева, раздел справа. Размеры текста и отступы уменьшаются под доступную ширину.
+A first visit in a tab shows the loading intro. Its seen state is recorded in \`sessionStorage\`. A callback ref hides previously seen intros during navigation. A regular language click records completion before leaving the current route. The intro waits for document load, fonts and the ambient readiness signal, with a six-second fallback after its effect starts. Reduced motion uses a short static version.
 
-## Состав разделов и фон
+After hydration, the client imports Three.js dynamically. The custom shader builds a soft haze with moving noise blended through domain distortion and a smooth contour. Its time multiplier is \`1.8\`. The haze runs independently of the pointer. The canvas caps DPR at 2 on wide screens and 1.5 on narrow screens. Narrow screens render at about 30 frames per second. Reduced motion draws a still frame. Hidden tabs stop scheduling frames, and unmount releases geometry, material, listeners and renderer.
 
-Портфолио использует три раздела: Home, Projects и Contact. Активный раздел показан декоративной точкой вместо ссылки; переход доступен только по двум другим пунктам. Точка остаётся основного цвета при наведении. На Home расположен короткий манифест с годом рождения и Красноярском у нижней границы. Contact содержит только ссылки на соцсети справа по центру. На Projects отображаются только названия-ссылки и метаданные без заголовка и разделительных линий; вертикальные отступы между проектами сокращены вдвое. Three.js canvas размещён внутри рамки и получает её размеры через `ResizeObserver`; тёмная тема использует фон `#000000`, а цвет рамки контрастирует с выбранной темой.
-
-## Заставка загрузки и рендер генеративного фона
-
-При первом заходе в текущей вкладке полноэкранная заставка перекрывает страницу и показывает имя портфолио с неопределённой полосой загрузки. Состояние хранится в `sessionStorage`; callback ref скрывает уже показанную заставку при переходе между английским и русским маршрутами до первого кадра. Клик по EN / RU заранее сохраняет отметку о просмотре и снимает флаг незавершённой заставки; смена языка не показывает её повторно. Заставка ожидает загрузку документа, локальных шрифтов и первого кадра фонового canvas, но начинает скрываться через 6 секунд даже при сбое WebGL. Для `prefers-reduced-motion` используется короткий статичный вариант.
-
-Three.js загружается динамически после гидратации. Шейдер формирует мягкое световое облако через независимые движущиеся поля шума, доменное искажение и плавный контур. Множитель времени GLSL снижен с `2.7` до `1.8`, что замедляет движение в 1,5 раза. Слои меняют форму непрерывно и не реагируют на курсор; пиксельного зерна нет. В тёмной теме фон остаётся чисто чёрным, облако только добавляет свет. Рендер ограничивает `devicePixelRatio` значением 2 на широких экранах и 1,5 на узких; на мобильных частота кадров ограничена 30 кадрами в секунду. При `prefers-reduced-motion` шейдер рисуется один раз; скрытая вкладка приостанавливает кадры, а обработчики, геометрия, материал и renderer очищаются при размонтировании.
-
-The smoke shader uses a minimum aspect ratio for narrow screens and keeps a soft layer of haze visible as the cloud moves. An animated CSS background covers startup, unavailable WebGL, and context loss. The canvas becomes visible after a successful render and resumes when WebGL is restored. Both backgrounds honor reduced motion.
+An animated CSS background covers startup, unavailable WebGL and context loss. The canvas becomes visible after a successful render and resumes when WebGL is restored. Both backgrounds honor the reduced-motion preference.
 
 ## GitHub Pages
 
-The deployment and local build both export the site at the domain root. GitHub Actions publishes from `main` to <https://www.bvitriak.site/>.
+Local builds and GitHub Actions export the same domain-root layout. The workflow publishes from \`main\` to <https://www.bvitriak.site/>.

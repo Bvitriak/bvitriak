@@ -1,47 +1,26 @@
-# Профильное портфолио Bvitriak
+# Bvitriak portfolio
 
-## Цель
+The site presents Bvitriak's work and areas of expertise to prospective clients, collaborators and employers. English is at the domain root and Russian is at the locale path. The portfolio contains two projects, four external profiles and a short biography.
 
-Показать работы и специализацию Bvitriak в компактном двуязычном портфолио.
+## Scope
 
-## Пользователи
+- The three sections are Home, Projects and Contact. The former Info section now points to Contact.
+- The site has no forms, analytics, accounts, uploads or visitor data collection.
+- The interface disables text selection and standard copy. The default theme is dark and the browser stores the selected theme locally.
+- The decorative WebGL background moves independently of the pointer. It uses soft, continuous shapes and moves at two thirds of its original speed. Content remains available when WebGL is unavailable or the visitor requests reduced motion.
 
-- Люди, которые оценивают дизайн и разработку по опубликованным проектам.
-- Потенциальные заказчики, коллеги и работодатели.
+## Layout
 
-## Ограничения
+- A thin frame encloses two columns. The name and role share a visible left edge, with vertical navigation below. The right column displays the selected section. The current item appears as a stationary dot. The other two entries are links.
+- Language and theme controls sit outside the left frame edge, with language above theme. The language options are closer together than the theme options. On phones, both control groups have larger tap areas and more room along the frame.
+- Home places the short biography at the lower right, with equal visible padding on the right and bottom. Projects shows linked names and a compact date and role line without a visible heading or dividers. Dates use a capitalized abbreviated month and two-digit year. Contact centers its profile links vertically on the right.
+- The Home copy and social links use the navigation font size. Project metadata matches it on desktop and uses smaller type on phones. Social links share the main navigation spacing. The footer uses the same size as the language and theme labels.
+- The mobile layout keeps both columns and the vertical menu. Spacing and type adapt to the available width and height. The frame uses equal responsive insets on all sides and the selected section fits in the intended viewport without scrolling.
+- The preferred palette combines a black background, large light typography, a contrasting frame and a soft haze inside the frame. The tab icon is defined in \`src/app/icon.png\`.
+- The first visit in a tab shows a full-screen intro with the portfolio name and an animated line. The intro waits for the document, fonts and first ambient frame. The fallback starts hiding it within six seconds of client initialization. Switching languages marks it as seen for the tab.
 
-- Английский – основной язык страницы `/`, русский – `/ru/`.
-- В портфолио два проекта, четыре внешних профиля и информация, предоставленная владельцем.
-- Навигация содержит три раздела: Home, Projects и Contact. Бывший Info объединён с Contact.
-- Нет форм, аналитики, регистрации, загрузки файлов и пользовательских данных.
-- Выделение и стандартное копирование текста на страницах сайта отключены.
-- WebGL-фон декоративный и плавно анимируется независимо от курсора. Скорость движения снижена в 1,5 раза; фон использует непрерывные мягкие формы без пиксельного зерна. При отсутствии WebGL или включённом `prefers-reduced-motion` содержимое остаётся доступным.
-- Тема по умолчанию тёмная; выбор темы хранится только в локальном хранилище браузера.
+## Acceptance criteria
 
-## Композиция интерфейса
-
-- На широком экране тонкая рамка делит страницу на левую колонку с именем и навигацией и правую область разделов.
-- В правой области одновременно показан только выбранный раздел. Переключение не прокручивает панель. Выбранный пункт обозначен только точкой и не является ссылкой; доступны две остальные страницы.
-- Активная точка сохраняет основной цвет и не меняется при наведении.
-- Home, Projects и Contact всегда расположены вертикально, в том числе на телефонах.
-- Подпись роли расположена близко к имени; расстояние соответствует зазору между названием проекта и метаданными.
-- EN / RU и переключатели Dark / Light собраны вертикально за левой гранью рамки; язык расположен выше темы.
-- На странице Projects показаны только названия-ссылки и метаданные с трёхбуквенным названием месяца, коротким годом и ролью, без шапки и разделительных линий. Сокращения месяцев начинаются с заглавной буквы; для текущих проектов используются «Oct» / «Aug» и «Окт» / «Авг». Вертикальные отступы между проектами сокращены вдвое.
-- На Home короткий манифест у нижней границы начинается с года рождения и Красноярска. Contact содержит только социальные ссылки справа по центру.
-- Визуальный акцент – крупная лёгкая типографика, контрастная рамка и мягкая генеративная форма на чёрном фоне. Анимация остаётся внутри рамки.
-- Иконка вкладки использует предоставленное владельцем изображение `src/app/icon.png`; Next.js включает его в статический экспорт.
-- При первом заходе в сайт в текущей вкладке поверх портфолио появляется короткая полноэкранная заставка с именем и движущейся полосой. Она исчезает после загрузки страницы, шрифтов и первого кадра фона; при ошибке WebGL выход начинается не позднее чем через 6 секунд. Нажатие на EN / RU фиксирует завершение заставки до перехода, поэтому смена языка её не запускает.
-- The name and role in the top left are plain text and share a visible left edge. The home statement and social links use the main navigation font size. Project metadata uses that size on desktop and a smaller size on mobile. Social links use the same vertical spacing as the main navigation.
-- The footer uses the same font size as the theme and language controls. The language controls sit closer together than the theme controls. On mobile, both groups have wider tap targets and more space between the controls and the frame.
-- На телефоне сохраняется композиция из левой колонки с именем и навигацией и правой области выбранного раздела. Рамка занимает доступную высоту экрана, размеры текста и поля уменьшаются без смены структуры; разделы переключаются без прокрутки страницы или панели.
-- Рамка сохраняет одинаковый адаптивный отступ от всех краёв окна. На Home текст выровнен вправо, а его видимые нижний и правый отступы совпадают; размеры типографики подстраиваются под ширину и высоту окна, чтобы выбранный раздел целиком оставался на экране.
-- Шрифты Advent Pro, Jura и JetBrains Mono хранятся в `src/assets/fonts` и подключаются через `next/font/local` с латинским и кириллическим наборами. Next.js включает их в статические ассеты сборки.
-
-## Критерии результата
-
-- Доступны английская и русская версии с отдельными метаданными и правильным `lang`.
-- Работают переключение темы, навигация по разделам и внешние ссылки.
-- Макет адаптируется для телефона, планшета и широкого экрана без вертикальной прокрутки.
-- Генеративный фон использует Three.js и собственный GLSL-шейдер; анимации используют GSAP.
-- Сборка сайта создаёт статические файлы для размещения на статическом хостинге.
+- Both locales have their own metadata and correct document language. Language, theme, section navigation and external links work.
+- The layout adapts to phone, tablet and desktop widths while preserving the two-column frame.
+- The ambient layer uses Three.js and GLSL. Section transitions use GSAP. The site builds for static hosting with local Advent Pro, Jura and JetBrains Mono fonts.
