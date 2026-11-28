@@ -1,0 +1,25 @@
+.page {
+  width: min(36rem, calc(100% - 48px));
+  margin: clamp(3rem, 16svh, 8rem) auto;
+  border: 1px solid var(--color-line-strong);
+  padding: clamp(1rem, 6vw, 3rem);
+}
+
+.code {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.links a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

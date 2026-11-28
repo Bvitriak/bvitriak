@@ -7,9 +7,6 @@
   --color-line: rgb(238 237 232 / 16%);
   --color-line-strong: rgb(255 255 255 / 86%);
   --color-accent: #d7d8d3;
-  --page-width: 1512px;
-  --page-gutter: clamp(20px, 4vw, 64px);
-  --font-display: var(--font-advent-pro-latin), var(--font-advent-pro-cyrillic), Arial, sans-serif;
   --font-sans: var(--font-jura-latin), var(--font-jura-cyrillic), Arial, sans-serif;
   --font-mono: var(--font-jetbrains-mono-latin), var(--font-jetbrains-mono-cyrillic), monospace;
 }

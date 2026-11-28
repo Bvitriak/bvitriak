@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { Locale } from "@/content/translations";
+import type { Locale } from "@/content/locales";
 import { translations } from "@/content/translations";
 import styles from "./Portfolio.module.css";
 

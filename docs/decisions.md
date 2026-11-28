@@ -1,37 +1,21 @@
-# Технические решения
+# Technical decisions
 
-## Статический сайт без базы данных
+## Static export and progressive enhancement
 
-Портфолио состоит из фиксированных сведений о владельце и двух проектов. На сайте нет редактора, авторизации, форм или серверных операций. Поэтому интерфейс собирается Next.js в статические файлы, а переводы и проекты хранятся в отдельных TypeScript-модулях.
+Next.js generates English and Russian documents at the domain root. Each locale has its own HTML language. Both reuse the document shell and metadata builder. The portfolio body and its three panels are Server Components with native fragment targets. With CSS selector support, the active fragment controls which panel is shown, with Home as the default. Browsers without that selector support show the panels in document order. The legacy `#info` fragment still opens Contact.
 
-PostgreSQL и серверный слой добавят сетевые зависимости и обслуживание, не нужные этому сценарию. Решение пересматривается, если появится редактор контента, часто обновляемый каталог или пользовательские данные.
+The focusable sections are the native targets for the in-page links. A skip link for the currently visible panel points to that same section. Ordinary navigation is handled by the browser. The client navigation only reads the fragment to announce the current section, retain it across locale links and scope the GSAP transition. The content remains readable if all client scripts are unavailable. Localized UI text and metadata live in `src/content/translations.ts`. Project dates have a typed month and are checked for a valid calendar date during the build.
 
-## Локализация отдельными маршрутами
+GitHub Pages serves one top-level `404.html` for missing URLs. Next.js generates that document through the global-not-found convention, currently behind its experimental flag. The shared static document has English and Russian content marked with the respective language. In the browser, the enhanced 404 selects Russian for `/ru` and `/ru/…` and English for other paths. Both languages and both home links are available without JavaScript. The path selection does not redirect the visitor or alter the HTTP response status.
 
-Английская версия находится на `/`, русская – на `/ru/`. У каждой версии собственные метаданные и атрибут `lang`. Переключение языка работает обычной ссылкой, поэтому содержимое доступно без клиентского JavaScript.
+## Typography and motion
 
-Все переводы интерфейса, метаданных, ролей проектов и сокращений месяцев хранятся в `src/content/translations.ts`; английские сокращения месяцев начинаются с заглавной буквы. `src/content/projects.ts` хранит ключ роли, дату в ISO и остальную структуру проектов. В исходниках вне i18n используются английские текстовые значения и комментарии.
+Jura remains the primary family and JetBrains Mono remains the secondary family. Both Latin and Cyrillic subsets are local. The browser requests the faces it uses. The export adds no unconditional font preload hints.
 
-Стандартное выделение и копирование текста отключены стилями `user-select` и обработчиками событий `copy` и `cut` в клиентском портфолио. Это не защищает текст от чтения через исходный код, инструменты разработчика или снимки экрана.
+The first-visit sweep is mounted by the client alone. CSS owns its maximum visible duration, starts from a hidden fallback and never intercepts pointer input. The component removes the decoration after the animation. There is no document, font or background readiness gate. Reduced motion skips the sweep and the GSAP transition.
 
-## Локальные шрифты и размеры экрана
+With motion enabled, the CSS haze displays while Three.js loads. A successful shader draw switches to the canvas. Reduced motion keeps the static CSS haze and bypasses the Three.js import. The renderer caps drawing at 30 FPS on narrow screens and 60 FPS on wider screens, with DPR ceilings of 1.5 and 1.75 respectively and a three-million-pixel drawing-buffer budget. It suspends drawing on hidden tabs. The CSS background returns if context is lost, and the renderer resizes and resumes after restoration. Resources acquired during initialization are registered for cleanup immediately, including partial initialization failures.
 
-Jura используется в начертании Light для имени и названий проектов; обе группы имеют общий размер, заданный отзывчивым токеном. Основной текст набран Jura, JetBrains Mono – даты и служебные подписи. WOFF2-файлы с латиницей и кириллицей лежат в `src/assets/fonts`; `next/font/local` включает их в локальные статические ассеты сборки без сетевого запроса к провайдеру шрифтов.
+## Theme and deployment
 
-Рамка располагается с одним адаптивным отступом от всех четырёх краёв окна. Нижняя строка авторства находится снаружи рамки в нижнем поле. Home-текст выровнен вправо, его видимый нижний край и правый край имеют одинаковые отступы. Переключатели языка и темы собраны в левую вертикальную группу снаружи рамки, язык расположен выше темы. Активный раздел не прокручивается; навигация остаётся вертикальной на всех размерах экрана, точка занимает начало строки пункта, а подпись роли визуально выровнена по имени. На телефоне сохраняется двухколоночная композиция: навигация слева, раздел справа. Размеры текста и отступы уменьшаются под доступную ширину.
-
-## Состав разделов и фон
-
-Портфолио использует три раздела: Home, Projects и Contact. Активный раздел показан декоративной точкой вместо ссылки; переход доступен только по двум другим пунктам. Точка остаётся основного цвета при наведении. На Home расположен короткий манифест с годом рождения и Красноярском у нижней границы. Contact содержит только ссылки на соцсети справа по центру. На Projects отображаются только названия-ссылки и метаданные без заголовка и разделительных линий; вертикальные отступы между проектами сокращены вдвое. Three.js canvas размещён внутри рамки и получает её размеры через `ResizeObserver`; тёмная тема использует фон `#000000`, а цвет рамки контрастирует с выбранной темой.
-
-## Заставка загрузки и рендер генеративного фона
-
-При первом заходе в текущей вкладке полноэкранная заставка перекрывает страницу и показывает имя портфолио с неопределённой полосой загрузки. Состояние хранится в `sessionStorage`; callback ref скрывает уже показанную заставку при переходе между английским и русским маршрутами до первого кадра. Клик по EN / RU заранее сохраняет отметку о просмотре и снимает флаг незавершённой заставки; смена языка не показывает её повторно. Заставка ожидает загрузку документа, локальных шрифтов и первого кадра фонового canvas, но начинает скрываться через 6 секунд даже при сбое WebGL. Для `prefers-reduced-motion` используется короткий статичный вариант.
-
-Three.js загружается динамически после гидратации. Шейдер формирует мягкое световое облако через независимые движущиеся поля шума, доменное искажение и плавный контур. Множитель времени GLSL снижен с `2.7` до `1.8`, что замедляет движение в 1,5 раза. Слои меняют форму непрерывно и не реагируют на курсор; пиксельного зерна нет. В тёмной теме фон остаётся чисто чёрным, облако только добавляет свет. Рендер ограничивает `devicePixelRatio` значением 2 на широких экранах и 1,5 на узких; на мобильных частота кадров ограничена 30 кадрами в секунду. При `prefers-reduced-motion` шейдер рисуется один раз; скрытая вкладка приостанавливает кадры, а обработчики, геометрия, материал и renderer очищаются при размонтировании.
-
-The smoke shader uses a minimum aspect ratio for narrow screens and keeps a soft layer of haze visible as the cloud moves. An animated CSS background covers startup, unavailable WebGL, and context loss. The canvas becomes visible after a successful render and resumes when WebGL is restored. Both backgrounds honor reduced motion.
-
-## GitHub Pages
-
-The deployment and local build both export the site at the domain root. GitHub Actions publishes from `main` to <https://www.bvitriak.site/>.
+Dark is the default in HTML. The browser restores a saved theme and syncs theme changes across tabs when local storage is available. GitHub Actions publishes the validated static export from `main` to the custom domain. See [deployment](./deploy.md) and [HTTP response headers](./security-headers.md).

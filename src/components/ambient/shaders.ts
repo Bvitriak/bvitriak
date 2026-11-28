@@ -16,7 +16,6 @@ export const fragmentShader = /* glsl */ `
 
   uniform vec2 uResolution;
   uniform float uTime;
-  uniform float uScroll;
   uniform float uLight;
 
   varying vec2 vUv;
@@ -64,14 +63,13 @@ export const fragmentShader = /* glsl */ `
     vec2 point = (vUv - 0.5) * vec2(aspect, 1.0);
 
     float time = uTime * 1.8;
-    float scroll = uScroll * 0.09;
     vec2 warp = vec2(
       noise(point * 1.45 + vec2(time * 0.085, -time * 0.12)),
       noise(point * 1.45 + vec2(13.7 - time * 0.105, 7.3 + time * 0.075))
     );
     vec2 warpedPoint = point + (warp - 0.5) * 0.82;
     vec2 flow = vec2(time * 0.18, -time * 0.14);
-    float field = fbm(warpedPoint * 4.1 + flow + vec2(0.0, scroll));
+    float field = fbm(warpedPoint * 4.1 + flow);
     float detail = fbm(warpedPoint * 8.4 + vec2(-time * 0.21, time * 0.17));
     float wave = sin(
       warpedPoint.x * 2.2 + warpedPoint.y * 1.4 + field * 5.1 + time * 0.72

@@ -1,91 +1,71 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Locale } from "@/content/translations";
+import { localePaths, type Locale } from "@/content/locales";
 import { translations } from "@/content/translations";
+import { PageMotion } from "./PageMotion";
+import { sectionFromHash, sectionIds } from "./sections";
 import styles from "./Portfolio.module.css";
 
-export const sectionIds = ["home", "projects", "contact"] as const;
-export type SectionId = (typeof sectionIds)[number];
-
-function subscribeToSection(callback: () => void) {
-  window.addEventListener("popstate", callback);
+function subscribe(callback: () => void) {
   window.addEventListener("hashchange", callback);
-  window.addEventListener("bvitriak-section-change", callback);
-
+  window.addEventListener("popstate", callback);
   return () => {
-    window.removeEventListener("popstate", callback);
     window.removeEventListener("hashchange", callback);
-    window.removeEventListener("bvitriak-section-change", callback);
+    window.removeEventListener("popstate", callback);
   };
 }
 
-function getSectionSnapshot(): SectionId {
-  const hash = window.location.hash.slice(1);
-  if (hash === "info") return "contact";
-  return sectionIds.includes(hash as SectionId) ? (hash as SectionId) : "home";
+function getHash() {
+  return window.location.hash;
 }
 
-function getServerSectionSnapshot(): SectionId {
-  return "home";
-}
-
-export function useActiveSection() {
-  return useSyncExternalStore(
-    subscribeToSection,
-    getSectionSnapshot,
-    getServerSectionSnapshot,
-  );
-}
-
-export function navigateToSection(section: SectionId) {
-  const currentHash = window.location.hash;
-  const nextHash = section === "home" ? "" : "#" + section;
-  if (currentHash === nextHash) return;
-
-  const nextUrl =
-    section === "home"
-      ? window.location.pathname + window.location.search
-      : nextHash;
-  window.history.pushState(null, "", nextUrl);
-  window.dispatchEvent(new Event("bvitriak-section-change"));
+function getInitialHash() {
+  return null;
 }
 
 export function SectionNavigation({ locale }: { locale: Locale }) {
-  const activeSection = useActiveSection();
-  const copy = translations[locale];
-  const labels: { id: SectionId; label: string }[] = [
-    { id: "home", label: copy.navigation.index },
-    { id: "projects", label: copy.navigation.projects },
-    { id: "contact", label: copy.navigation.contact },
-  ];
+  const hash = useSyncExternalStore(subscribe, getHash, getInitialHash);
+  const section = sectionFromHash(hash ?? "");
+  const copy = translations[locale].navigation;
 
   return (
-    <nav className={styles.navigation} aria-label={copy.navigation.label}>
-      {labels.map(({ id, label }) =>
-        activeSection === id ? (
-          <span
-            key={id}
-            className={styles.navigationCurrent}
-            aria-hidden="true"
-          >
-            <span className={styles.navigationLabel}>{label}</span>
-          </span>
-        ) : (
+    <>
+      <nav className={styles.navigation} aria-label={copy.label}>
+        {sectionIds.map((id) => (
           <a
             key={id}
             className={styles.navigationLink}
+            data-section-link={id}
             href={"#" + id}
-            aria-label={label}
-            onClick={(event) => {
-              event.preventDefault();
-              navigateToSection(id);
-            }}
+            aria-current={hash !== null && section === id ? "location" : undefined}
           >
-            <span className={styles.navigationLabel}>{label}</span>
+            <span>{copy[id]}</span>
           </a>
-        ),
-      )}
+        ))}
+      </nav>
+      {hash !== null && <PageMotion hash={hash} />}
+    </>
+  );
+}
+
+export function LanguageNavigation({ locale }: { locale: Locale }) {
+  const section = sectionFromHash(useSyncExternalStore(subscribe, getHash, getInitialHash) ?? "");
+  const copy = translations[locale].language;
+
+  return (
+    <nav className={styles.language} aria-label={copy.label}>
+      {(["en", "ru"] as const).map((language) => (
+        <a
+          key={language}
+          hrefLang={language}
+          href={localePaths[language] + (section === "home" ? "" : "#" + section)}
+          aria-label={copy[language]}
+          aria-current={locale === language ? "page" : undefined}
+        >
+          {language.toUpperCase()}
+        </a>
+      ))}
     </nav>
   );
 }

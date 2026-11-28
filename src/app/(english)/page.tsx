@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
 import { Portfolio } from "@/components/portfolio/Portfolio";
-import { translations } from "@/content/translations";
+import { portfolioMetadata } from "@/content/metadata";
 
-export const metadata: Metadata = {
-  title: translations.en.metadata.pageTitle,
-};
+export const metadata = portfolioMetadata("en");
 
 export default function HomePage() {
   return <Portfolio locale="en" />;

@@ -1,18 +1,38 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { WebGLRenderer } from "three";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { fragmentShader, vertexShader } from "./shaders";
 import styles from "./AmbientCanvas.module.css";
 
-const AMBIENT_READY_EVENT = "bvitriak-ambient-ready";
+const motionQuery = "(prefers-reduced-motion: no-preference)";
+const narrowQuery = "(max-width: 680px)";
+const maximumPixels = 3_000_000;
 
-function markAmbientReady() {
-  document.documentElement.dataset.ambientReady = "true";
-  window.dispatchEvent(new Event(AMBIENT_READY_EVENT));
+function subscribeToMotionPreference(callback: () => void) {
+  const preference = window.matchMedia(motionQuery);
+  preference.addEventListener("change", callback);
+  return () => preference.removeEventListener("change", callback);
+}
+
+function motionEnabled() {
+  return window.matchMedia(motionQuery).matches;
+}
+
+function staticMotion() {
+  return false;
 }
 
 export function AmbientCanvas() {
+  const animate = useSyncExternalStore(subscribeToMotionPreference, motionEnabled, staticMotion);
+
+  return (
+    <div className={styles.background} aria-hidden="true">
+      {animate && <AmbientRenderer />}
+    </div>
+  );
+}
+
+function AmbientRenderer() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -21,174 +41,178 @@ export function AmbientCanvas() {
     if (!canvas || !host) return;
 
     let disposed = false;
-    let detach = () => {};
+    let stopRenderer: (() => void) | undefined;
 
-    async function initialize(canvas: HTMLCanvasElement, host: HTMLElement) {
-      let THREE: typeof import("three");
-      try {
-        THREE = await import("three");
-      } catch {
-        if (!disposed) markAmbientReady();
-        return;
-      }
-      if (disposed) return;
-
-      let renderer: WebGLRenderer;
-      try {
-        renderer = new THREE.WebGLRenderer({
-          canvas,
-          antialias: false,
-          alpha: false,
-          powerPreference: "low-power",
-        });
-      } catch {
-        markAmbientReady();
-        return;
-      }
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.Camera();
-      const isSmallScreen = () => window.matchMedia("(max-width: 680px)").matches;
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const bounds = host.getBoundingClientRect();
-      const uniforms = {
-        uResolution: {
-          value: new THREE.Vector2(Math.max(bounds.width, 1), Math.max(bounds.height, 1)),
-        },
-        uTime: { value: 0 },
-        uScroll: { value: 0 },
-        uLight: {
-          value: document.documentElement.dataset.theme === "light" ? 1 : 0,
-        },
-      };
-      const geometry = new THREE.PlaneGeometry(2, 2);
-      const material = new THREE.ShaderMaterial({
-        uniforms,
-        vertexShader,
-        fragmentShader,
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
+    void import("three")
+      .then((three) => {
+        if (!disposed && motionEnabled()) stopRenderer = startRenderer(three, canvas, host);
+      })
+      .catch((error: unknown) => {
+        if (!disposed) console.warn("Ambient background unavailable", error);
       });
-
-      scene.add(new THREE.Mesh(geometry, material));
-
-      let animationFrame = 0;
-      let lastFrame = -Infinity;
-      let contextLost = false;
-      const startTime = performance.now();
-
-      function resize() {
-        if (contextLost) return;
-        const { width, height } = host.getBoundingClientRect();
-        if (width < 1 || height < 1) return;
-
-        const pixelRatio = Math.min(
-          window.devicePixelRatio || 1,
-          isSmallScreen() ? 1.5 : 2,
-        );
-        renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(width, height, false);
-        uniforms.uResolution.value.set(width, height);
-        refresh();
-      }
-
-      function draw(timestamp: number) {
-        if (disposed || contextLost || document.hidden) return;
-
-        if (reducedMotion.matches || !isSmallScreen() || timestamp - lastFrame >= 32) {
-          lastFrame = timestamp;
-          uniforms.uTime.value = reducedMotion.matches ? 0 : (timestamp - startTime) / 1000;
-          renderer.render(scene, camera);
-          if (!host.hasAttribute("data-canvas-ready")) {
-            host.setAttribute("data-canvas-ready", "");
-            markAmbientReady();
-          }
-        }
-
-        if (!reducedMotion.matches) {
-          animationFrame = window.requestAnimationFrame(draw);
-        }
-      }
-
-      function refresh() {
-        window.cancelAnimationFrame(animationFrame);
-        lastFrame = -Infinity;
-        draw(performance.now());
-      }
-
-      function onContextLost(event: Event) {
-        event.preventDefault();
-        contextLost = true;
-        host.removeAttribute("data-canvas-ready");
-        refresh();
-        markAmbientReady();
-      }
-
-      function onContextRestored() {
-        contextLost = false;
-        resize();
-      }
-
-      function onScroll() {
-        uniforms.uScroll.value = Math.min(
-          window.scrollY / Math.max(window.innerHeight, 1),
-          4,
-        );
-      }
-
-      const themeObserver = new MutationObserver(() => {
-        uniforms.uLight.value = document.documentElement.dataset.theme === "light" ? 1 : 0;
-        if (reducedMotion.matches) refresh();
-      });
-      themeObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["data-theme"],
-      });
-      const resizeObserver =
-        typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
-      resizeObserver?.observe(host);
-
-      window.addEventListener("resize", resize, { passive: true });
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("pageshow", refresh);
-      document.addEventListener("visibilitychange", refresh);
-      reducedMotion.addEventListener("change", refresh);
-      canvas.addEventListener("webglcontextlost", onContextLost);
-      canvas.addEventListener("webglcontextrestored", onContextRestored);
-
-      onScroll();
-      resize();
-
-      detach = () => {
-        window.cancelAnimationFrame(animationFrame);
-        window.removeEventListener("resize", resize);
-        window.removeEventListener("scroll", onScroll);
-        window.removeEventListener("pageshow", refresh);
-        document.removeEventListener("visibilitychange", refresh);
-        reducedMotion.removeEventListener("change", refresh);
-        canvas.removeEventListener("webglcontextlost", onContextLost);
-        canvas.removeEventListener("webglcontextrestored", onContextRestored);
-        host.removeAttribute("data-canvas-ready");
-        resizeObserver?.disconnect();
-        themeObserver.disconnect();
-        geometry.dispose();
-        material.dispose();
-        renderer.dispose();
-      };
-    }
-
-    void initialize(canvas, host);
 
     return () => {
       disposed = true;
-      detach();
+      stopRenderer?.();
     };
   }, []);
 
-  return (
-    <div className={styles.background} aria-hidden="true">
-      <canvas ref={canvasRef} className={styles.canvas} />
-    </div>
-  );
+  return <canvas ref={canvasRef} className={styles.canvas} />;
+}
+
+function startRenderer(three: typeof import("three"), canvas: HTMLCanvasElement, host: HTMLElement) {
+  const gl = canvas.getContext("webgl2", {
+    antialias: false,
+    alpha: false,
+    powerPreference: "low-power",
+  });
+  if (!gl) return;
+  const context = gl;
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let animationFrame = 0;
+  let themeObserver: MutationObserver | undefined;
+  let resizeObserver: ResizeObserver | undefined;
+  const releases: Array<() => void> = [];
+
+  function stop() {
+    if (signal.aborted) return;
+    listeners.abort();
+    window.cancelAnimationFrame(animationFrame);
+    themeObserver?.disconnect();
+    resizeObserver?.disconnect();
+    host.removeAttribute("data-canvas-ready");
+
+    for (const release of releases.reverse()) {
+      try {
+        release();
+      } catch (error) {
+        console.warn("Ambient resource cleanup failed", error);
+      }
+    }
+  }
+
+  function abandon(error: unknown) {
+    stop();
+    console.warn("Ambient background unavailable", error);
+  }
+
+  releases.push(() => {
+    if (!context.isContextLost()) context.getExtension("WEBGL_lose_context")?.loseContext();
+  });
+
+  try {
+    const renderer = new three.WebGLRenderer({ canvas, context });
+    releases.push(() => renderer.dispose());
+    let shaderLinked = true;
+    renderer.debug.onShaderError = () => { shaderLinked = false; };
+
+    const scene = new three.Scene();
+    const camera = new three.Camera();
+    const narrow = window.matchMedia(narrowQuery);
+    const uniforms = {
+      uResolution: { value: new three.Vector2(1, 1) },
+      uTime: { value: 0 },
+      uLight: { value: 0 },
+    };
+    const geometry = new three.PlaneGeometry(2, 2);
+    releases.push(() => geometry.dispose());
+    const material = new three.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    releases.push(() => material.dispose());
+    scene.add(new three.Mesh(geometry, material));
+
+    const start = performance.now();
+    let lastFrame = -Infinity;
+    let dimensions: { width: number; height: number; dpr: number } | undefined;
+
+    function updateTheme() {
+      uniforms.uLight.value = document.documentElement.dataset.theme === "light" ? 1 : 0;
+    }
+
+    function canDraw() {
+      return !signal.aborted && !context.isContextLost() && !document.hidden;
+    }
+
+    function draw(timestamp: number) {
+      if (!canDraw()) return;
+
+      try {
+        const interval = 1_000 / (narrow.matches ? 30 : 60);
+        const elapsed = timestamp - lastFrame;
+        if (elapsed >= interval - 1) {
+          const frameOffset = Number.isFinite(elapsed) ? Math.max(0, elapsed - interval) % interval : 0;
+          lastFrame = timestamp - frameOffset;
+          uniforms.uTime.value = (timestamp - start) / 1_000;
+          renderer.render(scene, camera);
+          if (!shaderLinked) throw new Error("Ambient shader could not be linked");
+          if (!host.hasAttribute("data-canvas-ready")) host.setAttribute("data-canvas-ready", "");
+        }
+        animationFrame = window.requestAnimationFrame(draw);
+      } catch (error) {
+        abandon(error);
+      }
+    }
+
+    function resume() {
+      window.cancelAnimationFrame(animationFrame);
+      lastFrame = -Infinity;
+      if (dimensions && canDraw()) animationFrame = window.requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      if (signal.aborted || context.isContextLost()) return;
+
+      try {
+        const { width, height } = host.getBoundingClientRect();
+        if (width < 1 || height < 1) return;
+        const dpr = Math.min(
+          window.devicePixelRatio || 1,
+          narrow.matches ? 1.5 : 1.75,
+          Math.sqrt(maximumPixels / (width * height)),
+        );
+
+        if (dimensions?.width === width && dimensions.height === height && dimensions.dpr === dpr) return;
+        renderer.setDrawingBufferSize(width, height, dpr);
+        uniforms.uResolution.value.set(width, height);
+        dimensions = { width, height, dpr };
+        resume();
+      } catch (error) {
+        abandon(error);
+      }
+    }
+
+    canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      window.cancelAnimationFrame(animationFrame);
+      host.removeAttribute("data-canvas-ready");
+    }, { signal });
+    canvas.addEventListener("webglcontextrestored", () => {
+      dimensions = undefined;
+      resize();
+    }, { signal });
+    window.addEventListener("resize", resize, { signal });
+    window.addEventListener("pageshow", resume, { signal });
+    document.addEventListener("visibilitychange", resume, { signal });
+
+    themeObserver = new MutationObserver(updateTheme);
+    themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(host);
+    }
+
+    updateTheme();
+    resize();
+    return stop;
+  } catch (error) {
+    abandon(error);
+  }
 }

@@ -3,26 +3,34 @@
   z-index: 1;
   display: flex;
   width: calc(100% - var(--frame-gap) - var(--frame-gap));
-  height: calc(100svh - var(--frame-gap) - var(--frame-gap));
-  min-height: 0;
+  min-height: calc(100svh - var(--frame-gap) - var(--frame-gap));
   --frame-gap: clamp(14px, 2.6vw, 44px);
   --navigation-size: 15px;
   --navigation-gap: 21px;
   --side-label-size: 10px;
   --identity-size: clamp(2.6rem, 4.6vw, 4.8rem);
   flex-direction: column;
-  overflow: visible;
   margin: var(--frame-gap) auto;
   padding: 0;
 }
 
-.topBand {
+.skipLink {
   position: fixed;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: var(--frame-gap);
-  background: var(--color-background);
-  pointer-events: none;
+  z-index: 4;
+  top: 12px;
+  left: 12px;
+  transform: translateY(-180%);
+  padding: 12px 16px;
+  background: var(--color-foreground);
+  color: var(--color-background);
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.skipLink:not([data-skip="home"]) {
+  display: none;
 }
 
 .frame {
@@ -89,16 +97,17 @@
   width: fit-content;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--navigation-gap);
+  gap: max(0px, calc(var(--navigation-gap) + var(--navigation-size) + 2px - 24px));
   margin-top: clamp(86px, 13vh, 220px);
 }
 
-.navigationLink,
-.navigationCurrent {
+.navigationLink {
   --marker-size: 7px;
   --marker-gap: 11px;
   position: relative;
   display: inline-flex;
+  min-width: 24px;
+  min-height: 24px;
   align-items: center;
   padding-inline-start: calc(var(--marker-size) + var(--marker-gap));
   color: var(--color-foreground);
@@ -108,8 +117,7 @@
   transition: color 180ms ease;
 }
 
-.navigationLink::before,
-.navigationCurrent::before {
+.navigationLink::before {
   position: absolute;
   top: 50%;
   inset-inline-start: calc(var(--marker-size) + var(--marker-gap));
@@ -125,27 +133,18 @@
     transform 180ms ease;
 }
 
-.navigationCurrent::before {
-  opacity: 1;
-  transform: translateY(-50%) scale(1);
-}
-
-.navigationCurrent .navigationLabel {
-  visibility: hidden;
-}
-
 .navigationLink:hover {
   color: var(--color-muted);
 }
 
 .sideControls {
-  position: fixed;
+  position: absolute;
   z-index: 3;
-  bottom: var(--frame-gap);
-  left: max(2px, calc(var(--frame-gap) - 24px));
+  bottom: 0;
+  left: max(-26px, calc(0px - var(--frame-gap)));
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 
@@ -161,6 +160,10 @@
 }
 
 .language a {
+  display: grid;
+  min-width: 24px;
+  min-height: 24px;
+  place-items: center;
   padding: 2px;
   color: var(--color-muted);
   writing-mode: vertical-rl;
@@ -176,24 +179,63 @@
 .stage {
   position: relative;
   z-index: 1;
+  display: grid;
   min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
 }
 
 .panelSection {
   --stage-right-inset: clamp(24px, 3.2vw, 74px);
   position: relative;
   display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
+  min-width: 0;
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
   padding: 104px var(--stage-right-inset) 62px clamp(16px, 2vw, 40px);
-  overflow: hidden;
+}
+
+.panelSection:focus-visible {
+  outline-offset: -5px;
+}
+
+@supports selector(:has(:target)) {
+  .panelSection {
+    display: none;
+  }
+
+  .panelSection:target,
+  .contactPanel:has([id="info"]:target),
+  .page:not(:has([id="projects"]:target, [id="contact"]:target, [id="info"]:target)) .homePanel {
+    display: flex;
+  }
+
+  .page:has([id="projects"]:target, [id="contact"]:target, [id="info"]:target) [data-skip="home"] {
+    display: none;
+  }
+
+  .page:has([id="projects"]:target) [data-skip="projects"],
+  .page:has([id="contact"]:target, [id="info"]:target) [data-skip="contact"] {
+    display: block;
+  }
+
+  .page:has([id="projects"]:target) [data-section-link="projects"],
+  .page:has([id="contact"]:target, [id="info"]:target) [data-section-link="contact"],
+  .page:not(:has([id="projects"]:target, [id="contact"]:target, [id="info"]:target)) [data-section-link="home"] {
+    color: var(--color-foreground);
+
+    &::before {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    &:not(:focus-visible) > span {
+      opacity: 0;
+    }
+
+    &:focus-visible > span {
+      margin-inline-start: calc(var(--marker-size) + 4px);
+    }
+  }
 }
 
 .homePanel {
@@ -214,7 +256,6 @@
 .projectList {
   display: flex;
   width: min(100%, 820px);
-  height: 100%;
   flex-direction: column;
   justify-content: center;
   margin: 0;
@@ -227,18 +268,20 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 7px;
+  min-width: 0;
   padding: clamp(12px, 2.1vh, 34px) 0;
   text-align: right;
 }
 
 .projectLink {
-  display: block;
+  display: flex;
   width: fit-content;
+  max-width: 100%;
+  min-height: 24px;
+  align-items: center;
   color: var(--color-foreground);
+  overflow-wrap: anywhere;
   transition: color 180ms ease;
-}
-
-.projectName {
   font-family: var(--font-sans);
   font-size: var(--identity-size);
   font-weight: 300;
@@ -266,12 +309,14 @@
   align-items: stretch;
   flex-direction: row;
   justify-content: flex-end;
-  gap: clamp(18px, 3vw, 48px);
 }
 
 .socialLink {
-  display: block;
-  width: fit-content;
+  display: flex;
+  min-width: 24px;
+  min-height: 24px;
+  align-items: center;
+  justify-content: flex-end;
   font-size: var(--navigation-size);
   font-weight: 550;
   transition: color 180ms ease;
@@ -288,7 +333,7 @@
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  gap: var(--navigation-gap);
+  gap: max(0px, calc(var(--navigation-gap) + var(--navigation-size) + 2px - 24px));
   margin: 0;
 }
 
@@ -301,7 +346,10 @@
 .themeOption {
   display: inline-flex;
   width: fit-content;
+  min-width: 24px;
+  min-height: 24px;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   padding: 2px;
   background: transparent;
@@ -342,7 +390,6 @@
   height: var(--frame-gap);
   align-items: center;
   justify-content: flex-start;
-  gap: 20px;
   color: var(--color-muted);
   font-family: var(--font-mono);
   font-size: var(--side-label-size);
@@ -367,15 +414,10 @@
   }
 
   .frame {
-    display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
   }
 
   .sidebar {
-    position: relative;
-    grid-column: 1;
-    grid-row: 1;
     padding: clamp(18px, 3.5svh, 30px) clamp(10px, 4vw, 18px) 16px;
   }
 
@@ -385,40 +427,21 @@
   }
 
   .navigation {
-    width: fit-content;
-    flex-direction: column;
-    flex-wrap: nowrap;
     margin-top: clamp(38px, 8svh, 82px);
   }
 
-  .navigationLink,
-  .navigationCurrent {
+  .navigationLink {
     --marker-size: clamp(5px, 1.5vw, 6px);
     --marker-gap: clamp(5px, 1.5vw, 7px);
   }
 
-  .stage {
-    grid-column: 2;
-    grid-row: 1;
-    height: 100%;
-    overflow: hidden;
-  }
-
   .panelSection {
     --stage-right-inset: clamp(12px, 3.2vw, 20px);
-    height: 100%;
-    min-height: 0;
     padding: clamp(56px, 8svh, 80px) var(--stage-right-inset)
       clamp(24px, 3.2svh, 32px) clamp(8px, 2vw, 14px);
-    overflow: hidden;
-  }
-
-  .contactPanel {
-    gap: clamp(8px, 2.5vw, 16px);
   }
 
   .homePanel {
-    justify-content: flex-end;
     padding-bottom: var(--stage-right-inset);
   }
 
@@ -432,16 +455,6 @@
     column-gap: 6px;
     row-gap: 0;
     font-size: clamp(7px, 2.25vw, 9px);
-  }
-
-  .footer {
-    gap: 8px;
-  }
-}
-
-@media (max-width: 430px) {
-  .contactPanel {
-    gap: 12px;
   }
 }
 
@@ -467,7 +480,6 @@
     padding-top: 7px;
     padding-bottom: 7px;
   }
-
 }
 
 @media (max-width: 760px) and (max-height: 650px) {
@@ -494,10 +506,6 @@
       var(--stage-right-inset) clamp(8px, 2vw, 12px);
   }
 
-  .homePanel {
-    padding-bottom: var(--stage-right-inset);
-  }
-
   .projectRow {
     gap: 4px;
     padding: 4.5px 0;
@@ -520,9 +528,6 @@
   }
 
   .sideControls {
-    left: 0;
-    width: calc(var(--frame-gap) - 4px);
-    align-items: center;
     gap: 15px;
   }
 
@@ -541,11 +546,7 @@
 
   .language a,
   .themeOption {
-    display: inline-flex;
-    min-width: 20px;
     min-height: 28px;
-    align-items: center;
-    justify-content: center;
     padding-block: 3px;
   }
 }

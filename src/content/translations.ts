@@ -1,4 +1,4 @@
-export type Locale = "en" | "ru";
+import type { Locale } from "./locales";
 export type ProjectRoleKey = "designDevelopment";
 export type MonthKey =
   | "01"
@@ -16,16 +16,14 @@ export type MonthKey =
 
 export type Translation = {
   metadata: {
-    defaultTitle: string;
-    pageTitle: string;
-    titleTemplate: string;
+    title: string;
     description: string;
     openGraphLocale: string;
   };
   skip: string;
   navigation: {
     label: string;
-    index: string;
+    home: string;
     projects: string;
     contact: string;
   };
@@ -33,9 +31,10 @@ export type Translation = {
     role: string;
     statement: string;
   };
-  loading: {
-    status: string;
-    portfolio: string;
+  notFound: {
+    title: string;
+    description: string;
+    home: string;
   };
   projects: {
     open: string;
@@ -52,25 +51,23 @@ export type Translation = {
   };
   language: {
     label: string;
-    english: string;
-    russian: string;
+    en: string;
+    ru: string;
   };
 };
 
 export const translations: Record<Locale, Translation> = {
   en: {
     metadata: {
-      defaultTitle: "Bvitriak – Designer & Developer",
-      pageTitle: "Bvitriak – Designer & Developer",
-      titleTemplate: "%s – Bvitriak",
+      title: "Bvitriak – Designer & Developer",
       description:
-        "Building calm, precise digital interfaces and interactive experiences where visual craft meets clean engineering.",
+        "Portfolio of Bvitriak, designer and developer. Explore selected work and find links to professional profiles.",
       openGraphLocale: "en_US",
     },
     skip: "Skip to content",
     navigation: {
       label: "Main navigation",
-      index: "Home",
+      home: "Home",
       projects: "Projects",
       contact: "Contact",
     },
@@ -79,9 +76,10 @@ export const translations: Record<Locale, Translation> = {
       statement:
         "Born in 2007 in Krasnoyarsk, Russia. I create considered digital interfaces and interactive web experiences, bringing visual precision together with clean code.",
     },
-    loading: {
-      status: "Loading portfolio",
-      portfolio: "Portfolio",
+    notFound: {
+      title: "Page not found",
+      description: "The address may have changed. Return to the portfolio.",
+      home: "English portfolio",
     },
     projects: {
       open: "Open project",
@@ -113,23 +111,21 @@ export const translations: Record<Locale, Translation> = {
     },
     language: {
       label: "Choose language",
-      english: "English",
-      russian: "Russian",
+      en: "EN (English)",
+      ru: "RU (Russian)",
     },
   },
   ru: {
     metadata: {
-      defaultTitle: "Bvitriak – дизайнер и разработчик",
-      pageTitle: "Избранные проекты",
-      titleTemplate: "%s – Bvitriak",
+      title: "Bvitriak – дизайнер и разработчик",
       description:
-        "Создаю выверенные цифровые интерфейсы и интерактивный веб, где визуальная точность встречается с чистым кодом.",
+        "Портфолио дизайнера и разработчика Bvitriak. Избранные проекты и ссылки на профессиональные профили.",
       openGraphLocale: "ru_RU",
     },
     skip: "Перейти к содержимому",
     navigation: {
       label: "Основная навигация",
-      index: "Главная",
+      home: "Главная",
       projects: "Проекты",
       contact: "Контакты",
     },
@@ -138,9 +134,10 @@ export const translations: Record<Locale, Translation> = {
       statement:
         "Родился в 2007 году в Красноярске, Россия. Создаю продуманные цифровые интерфейсы и интерактивный веб, соединяя визуальную точность с чистым кодом.",
     },
-    loading: {
-      status: "Загрузка портфолио",
-      portfolio: "Портфолио",
+    notFound: {
+      title: "Страница не найдена",
+      description: "Возможно, адрес изменился. Вернитесь в портфолио.",
+      home: "Портфолио на русском",
     },
     projects: {
       open: "Открыть проект",
@@ -148,18 +145,18 @@ export const translations: Record<Locale, Translation> = {
         designDevelopment: "Дизайн и разработка",
       },
       months: {
-        "01": "янв",
-        "02": "фев",
-        "03": "мар",
-        "04": "апр",
-        "05": "май",
-        "06": "июн",
-        "07": "июл",
+        "01": "Янв",
+        "02": "Фев",
+        "03": "Мар",
+        "04": "Апр",
+        "05": "Май",
+        "06": "Июн",
+        "07": "Июл",
         "08": "Авг",
-        "09": "сен",
+        "09": "Сен",
         "10": "Окт",
-        "11": "ноя",
-        "12": "дек",
+        "11": "Ноя",
+        "12": "Дек",
       },
     },
     contact: {
@@ -172,8 +169,8 @@ export const translations: Record<Locale, Translation> = {
     },
     language: {
       label: "Выбрать язык",
-      english: "Английский",
-      russian: "Русский",
+      en: "EN (английский)",
+      ru: "RU (русский)",
     },
   },
 };
