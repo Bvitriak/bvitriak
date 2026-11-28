@@ -21,6 +21,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Check tracked files
+        shell: bash
+        run: |
+          ignored_files=$(git ls-files --cached --ignored --exclude-standard)
+          if [[ -n "$ignored_files" ]]; then
+            printf 'Remove ignored files from the index:\n%s\n' "$ignored_files" >&2
+            exit 1
+          fi
+
+          if git grep --cached -Il -P '\p{Cyrillic}' -- . ':(exclude,literal)src/content/translations.ts'; then
+            echo 'Write repository prose in English. Keep Russian site text in the localization module.' >&2
+            exit 1
+          else
+            status=$?
+            [[ "$status" -eq 1 ]]
+          fi
+
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

@@ -1,19 +1,19 @@
-# Сборка и размещение
+# Build and deployment
 
-## Локальная разработка
+## Local development
 
-- Установить зависимости командой `pnpm install`.
-- Запустить `pnpm dev` и открыть локальный адрес, показанный Next.js.
-- Перед подготовкой файлов выполнить `pnpm lint`, `pnpm typecheck` и `pnpm build`.
+- Run \`pnpm install --frozen-lockfile\` to install the declared dependencies.
+- Run \`pnpm dev\` and open the local URL printed by Next.js.
+- Run \`pnpm check\` to lint, check types and build the static export.
 
-## Статическая сборка
+## Static hosting
 
-Команда `pnpm build` создаёт каталог `out/`. Его содержимое размещается на статическом хостинге с поддержкой путей `/` и `/ru/`.
+\`pnpm build\` writes the site to \`out/\`. Publish its contents at the domain root. The English page is at \`/\` and the Russian page is at \`/ru/\`.
 
 ## GitHub Pages
 
-The deploy workflow publishes the static export from `main` at <https://www.bvitriak.site/>. Pages manages the custom domain and enforces HTTPS. English is served at `/` and Russian at `/ru/`. Both locales load styles, scripts, fonts, and the favicon from the domain root.
+The deployment workflow publishes the export of \`main\` at <https://www.bvitriak.site/>. GitHub Pages manages the custom domain and enforces HTTPS. Both locales load styles, scripts, fonts and the favicon from the domain root.
 
-Pull requests run `pnpm check` before merging. To publish the current version of `main` again, run the deploy workflow from the Actions tab.
+Pull requests run the \`quality\` check before merging. Use the deploy workflow in the Actions tab to publish the current version of \`main\` again.
 
 See [GitHub governance](./github-governance.md) for repository settings.
