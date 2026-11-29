@@ -14,7 +14,8 @@
     visibility 0s linear 520ms;
 }
 
-.loadingScreen[hidden] {
+.loadingScreen[hidden],
+:global(html[data-intro-seen]) .loadingScreen {
   display: none;
 }
 

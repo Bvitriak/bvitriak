@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { Locale } from "@/content/translations";
 import { translations } from "@/content/translations";
 import styles from "./Portfolio.module.css";
@@ -41,6 +42,22 @@ function applyTheme(theme: Theme) {
   }
 }
 
+function switchTheme(theme: Theme) {
+  if (theme === getThemeSnapshot() && !document.activeViewTransition) return;
+
+  if (
+    typeof document.startViewTransition !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    applyTheme(theme);
+    return;
+  }
+
+  document.startViewTransition(() => {
+    flushSync(() => applyTheme(theme));
+  });
+}
+
 export function ThemeToggle({ locale }: { locale: Locale }) {
   const theme = useSyncExternalStore(
     subscribeToTheme,
@@ -48,20 +65,6 @@ export function ThemeToggle({ locale }: { locale: Locale }) {
     getServerThemeSnapshot,
   );
   const copy = translations[locale];
-
-  useEffect(() => {
-    let storedTheme: string | null;
-    try {
-      storedTheme = window.localStorage.getItem("bvitriak-theme");
-    } catch {
-      return;
-    }
-
-    if (storedTheme === "light" || storedTheme === "dark") {
-      document.documentElement.dataset.theme = storedTheme;
-      window.dispatchEvent(new Event("bvitriak-theme-change"));
-    }
-  }, []);
 
   return (
     <div className={styles.themeOptions} role="group" aria-label={copy.theme.label}>
@@ -71,7 +74,7 @@ export function ThemeToggle({ locale }: { locale: Locale }) {
           key={option}
           type="button"
           aria-pressed={theme === option}
-          onClick={() => applyTheme(option)}
+          onClick={() => switchTheme(option)}
         >
           <span className={styles.themeSwatch} aria-hidden="true" />
           <span>{copy.theme[option]}</span>

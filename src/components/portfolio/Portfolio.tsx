@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, type MouseEvent } from "react";
 import { AmbientCanvas } from "@/components/ambient/AmbientCanvas";
 import { projects } from "@/content/projects";
 import type { Locale, MonthKey } from "@/content/translations";
 import { translations } from "@/content/translations";
+import { LANGUAGE_DESTINATION_KEY } from "./DocumentPreferences";
 import { LoadingScreen, markIntroSeenBeforeLanguageSwitch } from "./LoadingScreen";
 import { PageMotion } from "./PageMotion";
 import styles from "./Portfolio.module.css";
@@ -24,6 +24,8 @@ const socialLinks = [
 
 function handleLanguageSwitch(event: MouseEvent<HTMLAnchorElement>) {
   if (
+    event.defaultPrevented ||
+    event.currentTarget.getAttribute("aria-current") === "page" ||
     event.button !== 0 ||
     event.altKey ||
     event.ctrlKey ||
@@ -34,6 +36,11 @@ function handleLanguageSwitch(event: MouseEvent<HTMLAnchorElement>) {
   }
 
   markIntroSeenBeforeLanguageSwitch();
+  try {
+    window.sessionStorage.setItem(LANGUAGE_DESTINATION_KEY, event.currentTarget.href);
+  } catch {
+    return;
+  }
 }
 
 export function Portfolio({ locale }: { locale: Locale }) {
@@ -159,22 +166,22 @@ export function Portfolio({ locale }: { locale: Locale }) {
 
         <div className={styles.sideControls}>
           <nav className={styles.language} aria-label={copy.language.label}>
-            <Link
+            <a
               href={"/#" + activeSection}
               onClick={handleLanguageSwitch}
               aria-current={locale === "en" ? "page" : undefined}
               aria-label={copy.language.english}
             >
               EN
-            </Link>
-            <Link
+            </a>
+            <a
               href={"/ru/#" + activeSection}
               onClick={handleLanguageSwitch}
               aria-current={locale === "ru" ? "page" : undefined}
               aria-label={copy.language.russian}
             >
               RU
-            </Link>
+            </a>
           </nav>
           <ThemeToggle locale={locale} />
         </div>

@@ -2,6 +2,20 @@
   box-sizing: border-box;
 }
 
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html:active-view-transition body,
+html:active-view-transition body * {
+  transition-property: none;
+}
+
 html,
 body,
 body * {

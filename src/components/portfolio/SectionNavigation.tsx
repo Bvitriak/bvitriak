@@ -20,7 +20,7 @@ function subscribeToSection(callback: () => void) {
   };
 }
 
-function getSectionSnapshot(): SectionId {
+export function getSectionSnapshot(): SectionId {
   const hash = window.location.hash.slice(1);
   if (hash === "info") return "contact";
   return sectionIds.includes(hash as SectionId) ? (hash as SectionId) : "home";

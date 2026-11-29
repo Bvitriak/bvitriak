@@ -139,7 +139,7 @@ export function AmbientCanvas() {
 
       const themeObserver = new MutationObserver(() => {
         uniforms.uLight.value = document.documentElement.dataset.theme === "light" ? 1 : 0;
-        if (reducedMotion.matches) refresh();
+        refresh();
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
