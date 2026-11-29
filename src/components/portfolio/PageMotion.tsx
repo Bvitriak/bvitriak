@@ -2,9 +2,16 @@
 
 import { useEffect } from "react";
 import { gsap } from "gsap";
+import { getSectionSnapshot, type SectionId } from "./SectionNavigation";
 
-export function PageMotion({ section }: { section: string }) {
+export function PageMotion({ section }: { section: SectionId }) {
   useEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.languageSwitch === "entering") {
+      if (section === getSectionSnapshot()) root.dataset.languageSwitch = "ready";
+      return;
+    }
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const context = gsap.context(() => {

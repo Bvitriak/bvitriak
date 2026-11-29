@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { DocumentPreferences } from "@/components/portfolio/DocumentPreferences";
 import { translations } from "@/content/translations";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/tokens.css";
@@ -23,7 +24,10 @@ export const metadata: Metadata = {
 
 export default function RussianLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ru" data-theme="dark" className={fontVariables}>
+    <html lang="ru" data-theme="dark" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <DocumentPreferences />
+      </head>
       <body>{children}</body>
     </html>
   );

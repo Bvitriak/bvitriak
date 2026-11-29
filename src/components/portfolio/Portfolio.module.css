@@ -25,6 +25,20 @@
   pointer-events: none;
 }
 
+:global(html[data-language-switch="entering"]) :is(.role, .navigation, .stage, .themeOptions) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-language-switch="ready"]) :is(.role, .navigation, .stage, .themeOptions) {
+    animation: language-fade-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes language-fade-in {
+  from { opacity: 0; }
+}
+
 .frame {
   position: relative;
   isolation: isolate;
